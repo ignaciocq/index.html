@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Porciones">
+<meta name="theme-color" content="#2E7D5B">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Mis Porciones 2026</title>
+<style>
+  :root {
+    --green-dk: #2E7D5B;
+    --green-md: #4CAF7D;
+    --green-lt: #E8F5EE;
+    --teal:     #1E7B8C;
+    --teal-lt:  #D0EFF3;
+    --orange:   #E67E22;
+    --orange-lt:#FEF3E2;
+    --grey-lt:  #F5F7F5;
+    --grey-md:  #E0E0E0;
+    --grey-dk:  #666;
+    --white:    #FFFFFF;
+    --yellow:   #FFF9C4;
+    --red:      #E53935;
+    --text:     #1A1A1A;
+    --radius:   14px;
+    --shadow:   0 2px 12px rgba(0,0,0,0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         background: var(--grey-lt); color: var(--text); min-height: 100vh; }
+
+  .header { background: var(--green-dk); color: white; padding: 16px 16px 12px;
+             position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .header h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .header p  { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+  .controls { background: white; margin: 12px 12px 0; border-radius: var(--radius);
+               padding: 14px; box-shadow: var(--shadow); }
+  .controls label { font-size: 11px; font-weight: 600; color: var(--grey-dk);
+                     text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 4px; }
+  .controls input[type=date] {
+    width: 100%; border: 1.5px solid var(--grey-md); border-radius: 8px;
+    padding: 9px 12px; font-size: 15px; color: var(--text);
+    background: var(--grey-lt); margin-bottom: 12px; outline: none;
+  }
+  .controls input[type=date]:focus { border-color: var(--green-dk); }
+  .tipo-label { font-size: 11px; font-weight: 600; color: var(--grey-dk);
+                text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; display: block; }
+  .tipo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tipo-btn {
+    padding: 8px 6px; border: 1.5px solid var(--grey-md); border-radius: 8px;
+    background: white; font-size: 11px; font-weight: 500; color: var(--grey-dk);
+    cursor: pointer; text-align: center; transition: all 0.15s; line-height: 1.3;
+  }
+  .tipo-btn.active { background: var(--green-dk); border-color: var(--green-dk); color: white; font-weight: 700; }
+  .tipo-btn.leg { border-color: var(--orange); }
+  .tipo-btn.leg.active { background: var(--orange); border-color: var(--orange); }
+
+  .global-card { background: var(--green-dk); margin: 12px 12px 0;
+                  border-radius: var(--radius); padding: 14px 16px;
+                  box-shadow: var(--shadow); color: white; }
+  .global-card .g-label { font-size: 11px; opacity: 0.8; text-transform: uppercase;
+                           letter-spacing: 0.5px; margin-bottom: 4px; }
+  .global-row { display: flex; align-items: center; gap: 12px; }
+  .global-pct { font-size: 32px; font-weight: 800; min-width: 68px; }
+  .global-bar-wrap { flex: 1; }
+  .global-bar { height: 10px; background: rgba(255,255,255,0.25); border-radius: 5px; overflow: hidden; }
+  .global-bar-fill { height: 100%; background: white; border-radius: 5px; transition: width 0.4s ease; }
+  .global-sub { font-size: 11px; opacity: 0.75; margin-top: 4px; }
+
+  .section-title { font-size: 11px; font-weight: 700; color: var(--grey-dk);
+                    text-transform: uppercase; letter-spacing: 0.6px; padding: 14px 16px 6px; }
+  .grupos { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+
+  .grupo-card { background: white; border-radius: var(--radius); padding: 12px 14px;
+                 box-shadow: var(--shadow); border-left: 4px solid var(--green-md); }
+  .grupo-card.na { opacity: 0.45; }
+  .grupo-card.completo { border-left-color: var(--green-dk); }
+  .grupo-card.excedido { border-left-color: var(--red); }
+
+  .grupo-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .grupo-nombre { font-size: 13px; font-weight: 600; flex: 1; padding-right: 8px; line-height: 1.3; }
+  .grupo-estado { font-size: 17px; }
+
+  .grupo-mid { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .counter-row { display: flex; align-items: center; gap: 8px; }
+  .btn-counter {
+    width: 36px; height: 36px; border-radius: 50%; border: none;
+    font-size: 20px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s, background 0.1s; user-select: none;
+  }
+  .btn-minus { background: var(--grey-md); color: var(--grey-dk); }
+  .btn-minus:active { transform: scale(0.88); background: #ccc; }
+  .btn-plus  { background: var(--green-dk); color: white; }
+  .btn-plus:active  { transform: scale(0.88); }
+  .btn-plus.excedido { background: var(--red); }
+
+  .counter-val { font-size: 22px; font-weight: 800; min-width: 42px; text-align: center; }
+  .counter-meta { font-size: 12px; color: var(--grey-dk); }
+  .counter-meta span { font-weight: 700; color: var(--text); }
+
+  .input-manual {
+    border: 1.5px solid var(--grey-md); border-radius: 8px;
+    padding: 6px 10px; font-size: 14px; width: 70px; text-align: center;
+    color: var(--text); background: var(--grey-lt); outline: none;
+    -moz-appearance: textfield;
+  }
+  .input-manual::-webkit-inner-spin-button,
+  .input-manual::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .input-manual:focus { border-color: var(--green-dk); }
+
+  .bar-wrap { height: 7px; background: var(--grey-md); border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.35s ease; }
+  .bar-fill.ok       { background: var(--green-md); }
+  .bar-fill.completo { background: var(--green-dk); }
+  .bar-fill.excedido { background: var(--red); }
+
+  .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; display: inline-block; }
+  .badge.ok       { background: #E8F5EE; color: var(--green-dk); }
+  .badge.completo { background: var(--green-dk); color: white; }
+  .badge.excedido { background: #FFEBEE; color: var(--red); }
+  .badge.na       { background: var(--grey-md); color: var(--grey-dk); }
+
+  .reset-wrap { padding: 0 12px 24px; }
+  .btn-reset {
+    width: 100%; padding: 14px; border: none; border-radius: var(--radius);
+    background: white; color: var(--red); font-size: 14px; font-weight: 700;
+    cursor: pointer; box-shadow: var(--shadow); transition: background 0.15s;
+  }
+  .btn-reset:active { background: #FFEBEE; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: #333; color: white; padding: 10px 20px; border-radius: 20px;
+    font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.3s; z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .tabs { display: flex; background: white; border-bottom: 2px solid var(--grey-md);
+           position: sticky; top: 68px; z-index: 99; }
+  .tab { flex: 1; padding: 10px 4px; text-align: center; font-size: 12px;
+          font-weight: 600; color: var(--grey-dk); border: none; background: none;
+          cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px;
+          transition: all 0.15s; }
+  .tab.active { color: var(--green-dk); border-bottom-color: var(--green-dk); }
+
+  .tabla-section { padding: 0 12px 24px; }
+  .tabla-grupo { margin-bottom: 16px; }
+  .tabla-grupo-title { font-size: 12px; font-weight: 700; color: white;
+                        padding: 6px 12px; border-radius: 8px 8px 0 0; background: var(--green-dk); }
+  .tabla-row { display: flex; border-bottom: 1px solid var(--grey-md);
+                background: white; padding: 8px 12px; gap: 8px; }
+  .tabla-row:last-child { border-radius: 0 0 8px 8px; border-bottom: none; }
+  .tabla-row:nth-child(even) { background: var(--grey-lt); }
+  .tabla-desc { flex: 1; font-size: 12px; line-height: 1.4; }
+  .tabla-med { font-size: 11px; font-weight: 700; color: var(--teal); white-space: nowrap; padding-top: 1px; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🥗 Mis Porciones Diarias</h1>
+  <p>Pauta 2026 · Romina Bravo Nutricionista</p>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('contador', this)">📊 Contador</button>
+  <button class="tab" onclick="showTab('tabla', this)">📏 Porciones</button>
+</div>
+
+<div id="tab-contador" class="tab-content active">
+  <div class="controls">
+    <label>Fecha</label>
+    <input type="date" id="fechaInput" onchange="onFechaChange()">
+    <span class="tipo-label">Tipo de día</span>
+    <div class="tipo-grid" id="tipoGrid">
+      <button class="tipo-btn active" data-tipo="0" onclick="setTipo(0)">Sin leg.<br>Huevo+Leche+Yogurt</button>
+      <button class="tipo-btn" data-tipo="1" onclick="setTipo(1)">Sin leg.<br>Queso+Leche+Yogurt</button>
+      <button class="tipo-btn" data-tipo="2" onclick="setTipo(2)">Sin leg.<br>Yogurt+Leche</button>
+      <button class="tipo-btn leg" data-tipo="3" onclick="setTipo(3)">🫘 Con leg.<br>Huevo+Leche+Yogurt</button>
+      <button class="tipo-btn leg" data-tipo="4" onclick="setTipo(4)">🫘 Con leg.<br>Queso+Leche+Yogurt</button>
+      <button class="tipo-btn leg" data-tipo="5" onclick="setTipo(5)">🫘 Con leg.<br>Yogurt+Leche</button>
+    </div>
+  </div>
+
+  <div class="global-card">
+    <div class="g-label">Cumplimiento global del día</div>
+    <div class="global-row">
+      <div class="global-pct" id="globalPct">0%</div>
+      <div class="global-bar-wrap">
+        <div class="global-bar"><div class="global-bar-fill" id="globalBarFill" style="width:0%"></div></div>
+        <div class="global-sub" id="globalSub">0 de 0 grupos completados</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Grupos de alimentos</div>
+  <div class="grupos" id="gruposContainer"></div>
+
+  <div class="reset-wrap">
+    <button class="btn-reset" onclick="resetDia()">🔄 Reiniciar día</button>
+  </div>
+</div>
+
+<div id="tab-tabla" class="tab-content">
+  <div class="tabla-section" id="tablaContainer"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GRUPOS = [
+  { nombre:"Carbohidratos",           emoji:"🍚", metas:[5.5,5.5,5.5,4.5,4.5,4.5] },
+  { nombre:"Frutas",                   emoji:"🍎", metas:[4.0,4.0,4.0,3.0,3.0,3.0] },
+  { nombre:"Verduras coloreadas",      emoji:"🥕", metas:[3.0,3.0,3.0,3.0,3.0,3.0] },
+  { nombre:"Verduras libre consumo",   emoji:"🥬", metas:[4.0,4.0,4.0,4.0,4.0,4.0] },
+  { nombre:"Leche descremada",         emoji:"🥛", metas:[1.0,1.0,1.0,1.0,1.0,1.0] },
+  { nombre:"Queso fresco",             emoji:"🧀", metas:[0.0,2.0,0.0,0.0,1.0,0.0] },
+  { nombre:"Yogurt Colún light",       emoji:"🫙", metas:[1.0,1.0,1.0,1.0,1.0,1.0] },
+  { nombre:"Huevos",                   emoji:"🥚", metas:[2.0,0.0,0.0,2.0,0.0,0.0] },
+  { nombre:"Carnes bajas en grasa",    emoji:"🍗", metas:[7.0,7.0,3.0,6.0,6.0,6.5] },
+  { nombre:"Legumbres",                emoji:"🫘", metas:[0.0,0.0,0.0,1.0,1.0,1.0] },
+  { nombre:"Grasas saludables",        emoji:"🥑", metas:[2.0,2.0,3.0,2.0,2.5,3.0] },
+  { nombre:"Aceites vegetales (cdtas)",emoji:"🫒", metas:[0.5,0.5,0.5,0.5,0.5,0.5] },
+  { nombre:"Semillas",                 emoji:"🌻", metas:[2.5,2.5,2.0,3.0,2.5,2.0] },
+];
+
+const PORCIONES_TABLA = [
+  { grupo:"🍚 Carbohidratos", items:[
+    ["Arroz, papas, fideos, puré, quínoa, cuscús, amaranto, arvejas, choclo, habas, mote","¾ taza cocida"],
+    ["Pan (marraqueta, hallulla, molde, pita, arepa, fajita)","½ unidad / 2 reban."],
+    ["Galletas de arroz / salvado de trigo / Salmas","5-6 unidades"],
+    ["Avena, muesli, granola","¾ taza / ¼ granola"],
+  ]},
+  { grupo:"🍎 Frutas", items:[
+    ["Manzana, naranja, pera, durazno, membrillo, mandarina","1 unidad"],
+    ["Kiwi, higo, lima","2 unidades"],
+    ["Damasco, limón sin cáscara, maracuyá","3 unidades"],
+    ["Uva negra, roja o verde","15-18 unidades"],
+    ["Granada, guayaba, jugo mandarina/naranja","½ taza"],
+    ["Arándanos, ciruela, piña, pomelo","¾ taza"],
+    ["Frambuesas, melón, mora, jugo limón","1 taza"],
+    ["Sandía, frutillas, cranberries / plátano","1⅛-1⅓ taza / ½ plátano"],
+  ]},
+  { grupo:"🥕 Verduras coloreadas", items:[
+    ["Zapallo camote cocido","¼ taza"],
+    ["Berenjena, brócoli, coles Bruselas, tomate cocido, zanahoria cruda","½ taza"],
+    ["Acelga, betarraga cruda, cebolla cruda, chukrut, puerro crudo","1/3 taza"],
+    ["Champiñones, espárragos, espinaca cocida, porotos verdes, tomate crudo","2/3 taza"],
+    ["Coliflor, zapallo italiano, champiñones crudos","1 taza"],
+  ]},
+  { grupo:"🥬 Verduras libre consumo", items:[
+    ["Pimentón naranja/rojo/amarillo, kale cocido, repollo verde cocido","¼ taza"],
+    ["Brotes varios, cebollín, pimentón verde/morado, apio cocido","1/3 taza"],
+    ["Perejil, pepinillos, rabanito, rábano, cebollín cocido, pak choy cocido","½ taza"],
+    ["Brotes de rábano, pepino con cáscara","2/3 taza"],
+    ["Apio crudo, lechuga iceberg, pepino sin cáscara, repollo chino","¾ taza"],
+    ["Pak choy crudo","1 taza"],
+    ["Brotes de alfalfa, kale crudo, lechuga romana","1⅓ taza"],
+    ["Achicoria cruda, espinaca cruda, kimchi","1½ taza"],
+    ["Cilantro, berro, rúcula","2 tazas"],
+  ]},
+  { grupo:"🥛 Lácteos", items:[
+    ["Leche descremada o cultivada","1 vaso (200 ml)"],
+    ["Leche entera/semi/descremada en polvo","18-22 g"],
+    ["Yogurt griego, batido light, natural","½ taza (125 ml)"],
+    ["Yogurt Colún light, kéfir, leche semidescremada","¾ taza (120-180 ml)"],
+    ["Queso fresco (1p = 25g)","19-40 g"],
+  ]},
+  { grupo:"🥚 Huevos", items:[
+    ["Huevo frito o pochado (duro)","1 unidad grande"],
+    ["Huevo revuelto","4 cdas soperas"],
+    ["Claras o yemas cocidas","1,5 cdas"],
+  ]},
+  { grupo:"🍗 Carnes bajas en grasa", items:[
+    ["Carne de cerdo cocida","42 g"],
+    ["Carne de pavo cocida","38-44 g"],
+    ["Pescado (según tipo)","35-70 g cocido"],
+    ["Pollo (según parte)","35-45 g cocido"],
+    ["Vacuno corte magro","30-40 g cocido"],
+    ["Mariscos cocidos","4-9 cdas soperas"],
+    ["Jamón magro de pavo o cerdo","3 láminas"],
+    ["Proteína Whey en polvo","½ scoop"],
+  ]},
+  { grupo:"🫘 Legumbres", items:[
+    ["Porotos, garbanzos, lentejas, arvejas partidas cocidas","4/5 taza – 1 taza"],
+    ["Hummus","½ taza"],
+    ["Harina de garbanzos","¾ taza"],
+  ]},
+  { grupo:"🥑 Grasas saludables", items:[
+    ["Palta","3 cdas soperas (~100 g)"],
+    ["Mantequilla de almendras o maní casera","2 cdas soperas rasas"],
+    ["Tahini","2 cdas soperas"],
+    ["Aceitunas verdes o negras","25-27 unidades"],
+    ["Maní, almendras, nueces, castañas, avellanas","¼ taza"],
+    ["Chocolate amargo >60% cacao","25 g"],
+    ["Coco rallado","½ taza"],
+    ["Pasta de aceitunas","3,5 cdas soperas"],
+  ]},
+  { grupo:"🫒 Aceites vegetales", items:[
+    ["Aceite de oliva, canola, pepita de uva","4 cditas (2 cdas/día)"],
+    ["Mayonesa vegana","2,5 cdas soperas"],
+    ["Margarina o mantequilla vegana","2 cdas soperas"],
+  ]},
+  { grupo:"🌻 Semillas", items:[
+    ["Sésamo, linaza, maravilla, zapallo, amapola, cáñamo, chía","1-4 cditas (según tipo)"],
+  ]},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────
+let state = {
+  fecha: new Date().toISOString().split('T')[0],
+  tipo: 0,
+  porciones: new Array(GRUPOS.length).fill(0),
+};
+
+function storageKey(f) { return 'porciones_' + (f || state.fecha); }
+
+function guardar() {
+  try {
+    localStorage.setItem(storageKey(),
+      JSON.stringify({ tipo: state.tipo, porciones: state.porciones }));
+  } catch(e) {}
+  render();
+}
+
+function cargar(fecha) {
+  fecha = fecha || new Date().toISOString().split('T')[0];
+  state.fecha = fecha;
+  state.tipo = 0;
+  state.porciones = new Array(GRUPOS.length).fill(0);
+  try {
+    const raw = localStorage.getItem(storageKey(fecha));
+    if (raw) {
+      const d = JSON.parse(raw);
+      state.tipo = typeof d.tipo === 'number' ? d.tipo : 0;
+      state.porciones = Array.isArray(d.porciones) ? d.porciones : state.porciones;
+    }
+  } catch(e) {}
+}
+
+function onFechaChange() {
+  const f = document.getElementById('fechaInput').value;
+  if (f) { cargar(f); refreshTipoBtns(); render(); }
+}
+
+function setTipo(t) {
+  state.tipo = t;
+  refreshTipoBtns();
+  guardar();
+}
+
+function refreshTipoBtns() {
+  document.querySelectorAll('.tipo-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.dataset.tipo) === state.tipo);
+  });
+}
+
+function cambiarPorcion(i, delta) {
+  state.porciones[i] = Math.max(0, Math.round((state.porciones[i] + delta) * 2) / 2);
+  guardar();
+}
+
+function setPorcionManual(i, val) {
+  const v = parseFloat(val);
+  state.porciones[i] = isNaN(v) ? 0 : Math.max(0, Math.round(v * 2) / 2);
+  guardar();
+}
+
+function getStatus(consumido, meta) {
+  if (meta === 0) return 'na';
+  if (consumido > meta) return 'excedido';
+  if (consumido >= meta) return 'completo';
+  return 'ok';
+}
+
+function render() {
+  const container = document.getElementById('gruposContainer');
+  container.innerHTML = '';
+  let completados = 0, total = 0, sumPct = 0;
+
+  GRUPOS.forEach((g, i) => {
+    const meta = g.metas[state.tipo];
+    const consumido = state.porciones[i];
+    const status = getStatus(consumido, meta);
+    const pct = meta === 0 ? 1 : Math.min(consumido / meta, 1);
+
+    if (meta > 0) { total++; sumPct += pct; }
+    if (status === 'completo' || status === 'excedido') completados++;
+
+    const emoji = { na:'➖', ok:'⏳', completo:'✅', excedido:'⚠️' }[status];
+    const barW = meta === 0 ? 100 : Math.min(pct * 100, 100);
+    const barCls = status === 'na' ? '' : status;
+    const restante = meta === 0 ? 0 : Math.max(meta - consumido, 0).toFixed(1).replace('.0','');
+    const badge = status==='na' ? 'N/A' :
+                  status==='completo' ? '✓ Listo' :
+                  status==='excedido' ? 'Excedido' :
+                  Math.round(pct*100) + '%';
+
+    const card = document.createElement('div');
+    card.className = `grupo-card ${status}`;
+    card.innerHTML = `
+      <div class="grupo-top">
+        <div class="grupo-nombre">${g.emoji} ${g.nombre}</div>
+        <div class="grupo-estado">${emoji}</div>
+      </div>
+      <div class="grupo-mid">
+        <div class="counter-row">
+          <button class="btn-counter btn-minus" onclick="cambiarPorcion(${i},-0.5)">−</button>
+          <input class="input-manual" type="number" step="0.5" min="0"
+            value="${consumido}"
+            onchange="setPorcionManual(${i},this.value)"
+            oninput="setPorcionManual(${i},this.value)">
+          <button class="btn-counter btn-plus ${status==='excedido'?'excedido':''}"
+            onclick="cambiarPorcion(${i},0.5)">+</button>
+        </div>
+        <div class="counter-meta">
+          Meta: <span>${meta===0?'—':meta}</span><br>
+          ${meta>0?`Faltan: <span>${restante}</span>`:'<span>N/A este día</span>'}
+        </div>
+        <span class="badge ${status}">${badge}</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar-fill ${barCls}" style="width:${barW}%"></div>
+      </div>`;
+    container.appendChild(card);
+  });
+
+  const gp = total===0 ? 0 : Math.round((sumPct/total)*100);
+  document.getElementById('globalPct').textContent = gp+'%';
+  document.getElementById('globalBarFill').style.width = gp+'%';
+  document.getElementById('globalSub').textContent =
+    `${completados} de ${total} grupos completados`;
+}
+
+function resetDia() {
+  if (!confirm('¿Reiniciar todas las porciones del día?')) return;
+  state.porciones = new Array(GRUPOS.length).fill(0);
+  guardar();
+  showToast('✅ Día reiniciado');
+}
+
+function buildTabla() {
+  const c = document.getElementById('tablaContainer');
+  c.innerHTML = '';
+  PORCIONES_TABLA.forEach(sec => {
+    const div = document.createElement('div');
+    div.className = 'tabla-grupo';
+    let html = `<div class="tabla-grupo-title">${sec.grupo}</div>`;
+    sec.items.forEach(([desc,med]) => {
+      html += `<div class="tabla-row">
+        <div class="tabla-desc">${desc}</div>
+        <div class="tabla-med">${med}</div>
+      </div>`;
+    });
+    div.innerHTML = html;
+    c.appendChild(div);
+  });
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── SERVICE WORKER ────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
+
+// ── INIT ─────────────────────────────────────────────────────────
+cargar();
+document.getElementById('fechaInput').value = state.fecha;
+refreshTipoBtns();
+render();
+buildTabla();
+</script>
+</body>
+</html>
